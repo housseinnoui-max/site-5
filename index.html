@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Ecole Connect</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+body {
+  margin:0;
+  background: linear-gradient(135deg,#4facfe,#00f2fe);
+}
+
+/* LOGIN */
+#loginBox {
+  width:300px;
+  margin:120px auto;
+  background:white;
+  padding:25px;
+  border-radius:15px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+  text-align:center;
+}
+
+input {
+  width:100%;
+  padding:10px;
+  margin:8px 0;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+
+button {
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  background:#4facfe;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover { opacity:0.9; }
+
+/* APP */
+#app { display:none; }
+
+header {
+  background:white;
+  padding:15px;
+  text-align:center;
+  font-weight:bold;
+  box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+.nav {
+  display:flex;
+  justify-content:space-around;
+  background:#fff;
+  padding:10px;
+}
+
+.nav button {
+  width:auto;
+  padding:8px 15px;
+  background:#eee;
+  color:black;
+}
+
+.nav button.active {
+  background:#4facfe;
+  color:white;
+}
+
+.container {
+  padding:20px;
+}
+
+.card {
+  background:white;
+  padding:15px;
+  margin:10px 0;
+  border-radius:12px;
+  box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+</style>
+
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox">
+  <h2>Ecole Connect</h2>
+  <input id="email" placeholder="Email">
+  <input id="pass" type="password" placeholder="Password">
+  <button onclick="login()">دخول</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header id="title"></header>
+  <div class="nav" id="nav"></div>
+  <div class="container" id="content"></div>
+</div>
+
+<script>
+
+// ===== DATA =====
+if(!localStorage.users){
+localStorage.users = JSON.stringify([
+{email:"parent@test.com",pass:"1234",role:"parent",children:["Ali","Sara"]},
+{email:"teacher@test.com",pass:"1234",role:"teacher"},
+{email:"admin@test.com",pass:"1234",role:"admin"}
+]);
+}
+
+if(!localStorage.grades) localStorage.grades="[]";
+if(!localStorage.absences) localStorage.absences="[]";
+if(!localStorage.lessons) localStorage.lessons="[]";
+
+let user;
+
+// ===== LOGIN =====
+function login(){
+let u = JSON.parse(localStorage.users)
+.find(x=>x.email==email.value && x.pass==pass.value);
+
+if(!u) return alert("خطأ");
+
+user=u;
+
+loginBox.style.display="none";
+app.style.display="block";
+
+initUI();
+}
+
+// ===== UI =====
+function initUI(){
+if(user.role==="parent"){
+title.innerText="ولي التلميذ";
+nav.innerHTML=`
+<button onclick="showParent()" class="active">الرئيسية</button>
+`;
+showParent();
+}
+
+if(user.role==="teacher"){
+title.innerText="الأستاذ";
+nav.innerHTML=`
+<button onclick="showTeacher()" class="active">النقاط</button>
+<button onclick="showLessons()">الدروس</button>
+`;
+showTeacher();
+}
+
+if(user.role==="admin"){
+title.innerText="الإدارة";
+nav.innerHTML=`
+<button onclick="showAdmin()" class="active">المستخدمين</button>
+`;
+showAdmin();
+}
+}
+
+// ===== PARENT =====
+function showParent(){
+let grades=JSON.parse(localStorage.grades);
+let abs=JSON.parse(localStorage.absences);
+
+let html="";
+
+user.children.forEach(c=>{
+let g=grades.filter(x=>x.student==c);
+let sum=0;
+
+html+=`<div class="card"><h3>${c}</h3>`;
+
+g.forEach(x=>{
+html+=`${x.subject}: ${x.value}<br>`;
+sum+=Number(x.value);
+});
+
+let avg=g.length?(sum/g.length).toFixed(2):0;
+html+=`<b>المعدل: ${avg}</b><br><br>`;
+
+html+="<b>الغيابات:</b><br>";
+abs.filter(a=>a.student==c).forEach(a=>{
+html+=a.date+"<br>";
+});
+
+html+="</div>";
+});
+
+content.innerHTML=html;
+}
+
+// ===== TEACHER =====
+function showTeacher(){
+content.innerHTML=`
+<div class="card">
+<h3>إضافة نقطة</h3>
+<input id="student" placeholder="التلميذ">
+<input id="subject" placeholder="المادة">
+<input id="grade" placeholder="النقطة">
+<button onclick="addGrade()">إضافة</button>
+</div>
+`;
+}
+
+function showLessons(){
+content.innerHTML=`
+<div class="card">
+<h3>إضافة درس</h3>
+<input id="lsub" placeholder="المادة">
+<input id="ltext" placeholder="الدرس">
+<button onclick="addLesson()">إضافة</button>
+</div>
+`;
+}
+
+function addGrade(){
+let g=JSON.parse(localStorage.grades);
+g.push({student:student.value,subject:subject.value,value:grade.value});
+localStorage.grades=JSON.stringify(g);
+alert("تمت");
+}
+
+function addLesson(){
+let l=JSON.parse(localStorage.lessons);
+l.push({subject:lsub.value,text:ltext.value});
+localStorage.lessons=JSON.stringify(l);
+alert("تمت");
+}
+
+// ===== ADMIN =====
+function showAdmin(){
+content.innerHTML=`
+<div class="card">
+<h3>إضافة مستخدم</h3>
+<input id="e" placeholder="email">
+<input id="p" placeholder="password">
+<select id="r">
+<option value="parent">ولي</option>
+<option value="teacher">أستاذ</option>
+</select>
+<button onclick="addUser()">إضافة</button>
+</div>
+`;
+}
+
+function addUser(){
+let u=JSON.parse(localStorage.users);
+u.push({email:e.value,pass:p.value,role:r.value,children:[]});
+localStorage.users=JSON.stringify(u);
+alert("تم");
+}
+
+</script>
+
+</body>
+</html>
